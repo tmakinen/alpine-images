@@ -45,6 +45,9 @@ mv "${ROOTFS_PATH}/etc/ssl/certs/ca-certificates.crt" "${ROOTFS_PATH}/etc/ssl/ce
 link_dir /etc/ssl/certs
 link_dir /etc/ssl/private
 
+# add support for running ansible
+link_dir /etc/ansible/facts.d
+
 # configure firewall
 cat <<EOF >"${ROOTFS_PATH}/etc/nftables.nft"
 #!/usr/sbin/nft -f
