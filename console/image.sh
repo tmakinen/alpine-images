@@ -13,7 +13,8 @@ link_file() {
 chroot_exec apk add \
     linux-firmware-edgeport \
     nftables \
-    openssh-server
+    openssh-server \
+    python3
 
 # disable audio, bluetooth and wifi
 {
