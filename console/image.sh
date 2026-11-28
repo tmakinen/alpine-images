@@ -10,6 +10,16 @@ link_file() {
     ln -sf "/data${src}" "${ROOTFS_PATH}${src}"
 }
 
+link_dir() {
+    src="$1"
+    mkdir -p "${DATAFS_PATH}${src}"
+    if [ -d "${ROOTFS_PATH}${src}" ]; then
+        rmdir "${ROOTFS_PATH}${src}"
+    fi
+    mkdir -p "${ROOTFS_PATH}$(dirname "$src")"
+    ln -sf "/data${src}" "${ROOTFS_PATH}${src}"
+}
+
 chroot_exec apk add \
     linux-firmware-edgeport \
     nftables \
@@ -27,6 +37,13 @@ chroot_exec apk add \
 echo "io_edgeport" >>"${ROOTFS_PATH}/etc/modules"
 
 chroot_exec adduser -h /var/empty -g "Console User" -s /bin/sh -G dialout -D -H console
+
+# configure system to support custom certificates
+chroot_exec addgroup -S hostkey
+rm -f "${ROOTFS_PATH}/etc/ssl/cert.pem"
+mv "${ROOTFS_PATH}/etc/ssl/certs/ca-certificates.crt" "${ROOTFS_PATH}/etc/ssl/cert.pem"
+link_dir /etc/ssl/certs
+link_dir /etc/ssl/private
 
 # configure firewall
 cat <<EOF >"${ROOTFS_PATH}/etc/nftables.nft"
