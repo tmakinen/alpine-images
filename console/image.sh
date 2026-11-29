@@ -25,7 +25,8 @@ chroot_exec apk add \
     linux-firmware-edgeport \
     nftables \
     openssh-server-krb5 \
-    python3
+    python3 \
+    raspberrypi-utils-vcgencmd
 
 # disable audio, bluetooth and wifi
 {
