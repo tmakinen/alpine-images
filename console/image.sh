@@ -21,9 +21,10 @@ link_dir() {
 }
 
 chroot_exec apk add \
+    krb5 \
     linux-firmware-edgeport \
     nftables \
-    openssh-server \
+    openssh-server-krb5 \
     python3
 
 # disable audio, bluetooth and wifi
@@ -36,7 +37,9 @@ chroot_exec apk add \
 # enable loading edgeport modules on startup
 echo "io_edgeport" >>"${ROOTFS_PATH}/etc/modules"
 
-chroot_exec adduser -h /var/empty -g "Console User" -s /bin/sh -G dialout -D -H console
+chroot_exec addgroup console
+chroot_exec adduser -h /var/empty -g "Console User" -s /bin/sh -G console -D -H console
+chroot_exec addgroup console dialout
 
 # configure system to support custom certificates
 chroot_exec addgroup -S hostkey
@@ -47,6 +50,30 @@ link_dir /etc/ssl/private
 
 # add support for running ansible
 link_dir /etc/ansible/facts.d
+
+# configure kerberos
+cat <<EOF >"${ROOTFS_PATH}/etc/krb5.conf"
+[libdefaults]
+dns_lookup_realm = false
+ticket_lifetime = 24h
+renew_lifetime = 7d
+forwardable = true
+rdns = false
+default_realm = FOO.SH
+k5login_directory = /etc/ssh/k5login
+default_rcache_name = file2:/tmp/krb5_%{euid}.rcache2
+
+[realms]
+FOO.SH = {
+  kdc = https://oob.foo.sh/KdcProxy
+}
+
+[domain_realm]
+.foo.sh = FOO.SH
+foo.sh = FOO.SH
+EOF
+link_file /etc/krb5.keytab
+link_dir /etc/ssh/k5login
 
 # configure firewall
 cat <<EOF >"${ROOTFS_PATH}/etc/nftables.nft"
@@ -169,6 +196,8 @@ chroot_exec apk del dropbear
 sed -i \
     -e 's|^#\?\(PermitRootLogin\) .*|\1 yes|' \
     -e 's|^#\?\(HostKey /etc/ssh/ssh_host_ed25519_key\)|\1|' \
+    -e 's|^#\?\(GSSAPIAuthentication\) .*|\1 yes|' \
+    -e 's|^#\?\(GSSAPICleanupCredentials\) .*|\1 yes|' \
     "${ROOTFS_PATH}/etc/ssh/sshd_config"
 sed -i -e 's|^#\?\(key_types_to_generate=\).*|\1"ed25519"|' "${ROOTFS_PATH}/etc/conf.d/sshd"
 link_file "/etc/ssh/ssh_host_ed25519_key"
